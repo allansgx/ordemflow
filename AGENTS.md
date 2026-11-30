@@ -93,6 +93,26 @@ sendo feito e por quê — não apenas execute.
 - Usuários de teste no Keycloak: `admin.teste` / `tecnico.teste` / `cliente.teste`,
   senha `ordemflow123` (ver seção Keycloak acima).
 
+## Autenticação na API (NestJS)
+
+- `apps/api/src/auth/`: `JwtStrategy` (passport-jwt + `jwks-rsa`) valida o
+  `access_token` do Keycloak — assinatura (via JWKS, com cache), emissor
+  (`KEYCLOAK_ISSUER` no `.env`) e algoritmo (`RS256`). **Não precisa de
+  client secret nenhum** nesse lado — só confia na chave pública do realm.
+- `JwtAuthGuard` (exige token válido) + `RolesGuard` (lê `@Roles(...)` via
+  `Reflector` e confere contra `realm_access.roles` do token) protegem o
+  `ClientesController`: leitura liberada pra qualquer papel autenticado,
+  criar/editar exige `admin` ou `tecnico`, excluir exige só `admin`.
+- **Simplificação consciente**: não valida `aud` (audience) do token — só
+  `iss` + assinatura. O Keycloak emite o `access_token` do `ordemflow-web`
+  com `aud: "account"` por padrão (não existe um client dedicado pra API).
+  Validar audience exigiria um protocol mapper extra no realm; pra esse
+  projeto de estudo, confiar em issuer+assinatura é suficiente.
+- Testado com curl + tokens reais (grant `password` direto no Keycloak, só
+  pra teste/script — não é o fluxo que o Next.js usa): sem token → 401;
+  token de role sem permissão → 403; token forjado (assinatura inválida)
+  → 401. Script de teste não ficou no repo (era só pra validar manualmente).
+
 ## Rodar tudo de uma vez
 
 - `pnpm dev` sobe a infra (`infra:up` — Postgres e Keycloak), a API (`nx serve api`)
