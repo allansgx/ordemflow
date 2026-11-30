@@ -23,21 +23,44 @@ sendo feito e por quê — não apenas execute.
 ## Portas
 
 - API (NestJS): `3000`. Web (Next.js): `4200` (configurado em
-  `apps/web/project.json`, target `dev`, `args: ["--port=4200"]`).
+  `apps/web/project.json`, target `dev`, `args: ["--port=4200"]`). Keycloak: `8080`.
 
 ## Banco de dados
 
-- Suba com `pnpm db:up` (Postgres via Docker Compose, contêiner `ordemflow_postgres`,
+- Suba com `pnpm infra:up` (Postgres via Docker Compose, contêiner `ordemflow_postgres`,
   porta `5434`).
 - **Nunca mexa no contêiner `aura_postgres`** — é de outro projeto do usuário,
   não relacionado ao OrdemFlow.
 
+## Keycloak
+
+- Sobe junto com `pnpm infra:up` (mesmo `docker-compose.yml`), contêiner
+  `ordemflow_keycloak`, porta `8080`, modo `start-dev` (não usar essa config em produção).
+- O realm `ordemflow` é importado automaticamente do arquivo versionado
+  `keycloak/realm-export.json` (`--import-realm`), com o client `ordemflow-web`,
+  as roles `admin`/`tecnico`/`cliente` e 3 usuários de teste (`admin.teste`,
+  `tecnico.teste`, `cliente.teste`, senha `ordemflow123`).
+- Esse import só acontece se o volume `ordemflow_keycloak_data` estiver vazio
+  (realm já existente é ignorado). Para reimportar do zero depois de editar o
+  JSON: `docker compose down keycloak && docker volume rm ordemflow_ordemflow_keycloak_data && pnpm infra:up`.
+- **Gerado via API do Keycloak, não escrito à mão**: um realm JSON mínimo
+  escrito manualmente falha no login (`"Account is not fully set up"`,
+  `error="resolve_required_actions"`) porque falta o `firstName`/`lastName`
+  dos usuários — o `VERIFY_PROFILE` required action dispara dinamicamente
+  quando o perfil está incompleto, independente da lista `requiredActions`
+  do próprio usuário. O arquivo atual foi criado configurando um Keycloak
+  limpo via REST admin API e depois exportando com `kc.sh export`, que já
+  inclui todos os defaults corretos (flows, required actions, etc.).
+- Console admin: `http://localhost:8080` (usuário `admin`/`admin`, só dev).
+- Client secret (`ordemflow-web-dev-secret`) e senhas de teste são valores
+  de desenvolvimento, sem problema estarem no `realm-export.json` versionado.
+
 ## Rodar tudo de uma vez
 
-- `pnpm dev` sobe o banco (`db:up`), a API (`nx serve api`) e o Web (`nx dev web`)
-  juntos, via `concurrently`, com saída colorida por serviço (`[api]`/`[web]`).
-  `Ctrl+C` encerra API e Web, mas o Postgres continua rodando (não precisa
-  reiniciar toda hora) — para parar ele também, `pnpm db:down`.
+- `pnpm dev` sobe a infra (`infra:up` — Postgres e Keycloak), a API (`nx serve api`)
+  e o Web (`nx dev web`) juntos, via `concurrently`, com saída colorida por
+  serviço (`[api]`/`[web]`). `Ctrl+C` encerra API e Web, mas a infra continua
+  rodando (não precisa reiniciar toda hora) — para parar ela também, `pnpm infra:down`.
 - O Nx carrega o `.env` da raiz automaticamente em qualquer task (`nx serve`,
   `nx dev`, etc.) — não precisa de `--env-file` manual nesses casos.
 

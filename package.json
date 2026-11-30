@@ -3,9 +3,9 @@
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
-    "dev": "pnpm db:up && concurrently -n api,web -c blue,green \"pnpm nx serve api\" \"pnpm nx dev web\"",
-    "db:up": "docker compose up -d",
-    "db:down": "docker compose down",
+    "dev": "pnpm infra:up && concurrently -n api,web -c blue,green \"pnpm nx serve api\" \"pnpm nx dev web\"",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio"

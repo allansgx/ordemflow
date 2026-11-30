@@ -12,5 +12,20 @@ services:
     volumes:
       - ordemflow_postgres_data:/var/lib/postgresql/data
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: ordemflow_keycloak
+    restart: unless-stopped
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports:
+      - '8080:8080'
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+      - ordemflow_keycloak_data:/opt/keycloak/data
+
 volumes:
   ordemflow_postgres_data:
+  ordemflow_keycloak_data:
