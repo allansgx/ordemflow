@@ -32,6 +32,15 @@ sendo feito e por quê — não apenas execute.
 - **Nunca mexa no contêiner `aura_postgres`** — é de outro projeto do usuário,
   não relacionado ao OrdemFlow.
 
+## Rodar tudo de uma vez
+
+- `pnpm dev` sobe o banco (`db:up`), a API (`nx serve api`) e o Web (`nx dev web`)
+  juntos, via `concurrently`, com saída colorida por serviço (`[api]`/`[web]`).
+  `Ctrl+C` encerra API e Web, mas o Postgres continua rodando (não precisa
+  reiniciar toda hora) — para parar ele também, `pnpm db:down`.
+- O Nx carrega o `.env` da raiz automaticamente em qualquer task (`nx serve`,
+  `nx dev`, etc.) — não precisa de `--env-file` manual nesses casos.
+
 ## Prisma
 
 - `generator client` usa `provider = "prisma-client-js"` (o gerador clássico,
