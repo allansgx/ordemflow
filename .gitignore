@@ -47,6 +47,7 @@ Thumbs.db
 # Next.js
 .next
 out
+*.tsbuildinfo
 
 apps/api/src/generated/prisma
 

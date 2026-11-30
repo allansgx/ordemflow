@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { UserMenu } from './user-menu';
 
 export default function Index() {
   return (
@@ -7,6 +8,7 @@ export default function Index() {
       <p className="text-slate-600">
         Sistema de ordens de serviço. Em construção.
       </p>
+      <UserMenu />
       <Link href="/clientes" className="text-slate-900 underline">
         Ver clientes
       </Link>

@@ -12,6 +12,7 @@
   },
   "private": true,
   "devDependencies": {
+    "@auth/core": "0.41.3",
     "@nestjs/schematics": "^12.0.0",
     "@nestjs/testing": "^12.0.0",
     "@nx/jest": "24.1.0",
@@ -60,6 +61,7 @@
     "@tanstack/react-query": "^5.108.4",
     "axios": "^1.6.0",
     "next": "~16.4.1",
+    "next-auth": "5.0.0-beta.32",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.92.0",

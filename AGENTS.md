@@ -55,6 +55,44 @@ sendo feito e por quê — não apenas execute.
 - Client secret (`ordemflow-web-dev-secret`) e senhas de teste são valores
   de desenvolvimento, sem problema estarem no `realm-export.json` versionado.
 
+## Autenticação (Next.js + Keycloak)
+
+- `apps/web/src/auth.ts`: configuração central do NextAuth (Auth.js v5 beta,
+  pacote `next-auth@beta`), provider `Keycloak` (lê `AUTH_KEYCLOAK_ID`/`_SECRET`/`_ISSUER`
+  do ambiente automaticamente, convenção do v5). Sessão em JWT (cookie),
+  `callbacks.jwt` decodifica o `access_token` do Keycloak pra extrair
+  `realm_access.roles` e guarda junto com o `accessToken` no token da sessão;
+  `callbacks.session` expõe os dois em `session.accessToken`/`session.roles`.
+- **Next.js 16 renomeou `middleware.ts` para `proxy.ts`** (mesma função, só
+  nome do arquivo/export mudou — `middleware` virou deprecated). Esse projeto
+  já usa `apps/web/src/proxy.ts`. Não recriar `middleware.ts`.
+- `apps/web/src/proxy.ts` protege `/clientes/:path*`: sem sessão, redireciona
+  pro login do Keycloak (via `/api/auth/signin`).
+- `apps/web/src/lib/api-client.ts` tem um interceptor do Axios que busca a
+  sessão (`getSession()`) e manda o `accessToken` como `Authorization: Bearer`
+  em toda chamada à API. **Isso expõe o access token pro código do browser**
+  (via `useSession()`/`getSession()`), não é um proxy BFF que escondo o token
+  no servidor — simplificação aceitável pra esse projeto de estudo, mas não é
+  o que se faria em produção (lá o ideal é a API Next.js fazer de proxy e o
+  token nunca chegar ao client).
+- **Augmentação de tipos é chata nessa versão**: `Session`/`JWT` do `next-auth`
+  não declaram os campos localmente — eles só re-exportam de `@auth/core`.
+  Por isso `declare module "next-auth" { interface Session {...} }` **não
+  funciona** pra adicionar campos (o merge não encontra a interface original).
+  O fix certo é:
+  1. Instalar `@auth/core` como dependência explícita (só pra tipos — sem
+     isso o pacote não é resolvível a partir do nosso código no pnpm, que não
+     faz hoisting, e a augmentação vira uma declaração órfã que não funde com nada).
+  2. Direcionar a augmentação pra `declare module "@auth/core/types"`, não
+     `"next-auth"` (ver `apps/web/src/types/next-auth.d.ts`).
+  3. O arquivo de augmentação precisa ter pelo menos um `export {}` (ou import
+     real) no topo — sem isso o TS trata o arquivo como script global e o
+     `declare module` **substitui** o módulo inteiro em vez de só estendê-lo
+     (quebra até a importação do `NextAuth(...)` em si, erro bizarro de
+     "no call signatures").
+- Usuários de teste no Keycloak: `admin.teste` / `tecnico.teste` / `cliente.teste`,
+  senha `ordemflow123` (ver seção Keycloak acima).
+
 ## Rodar tudo de uma vez
 
 - `pnpm dev` sobe a infra (`infra:up` — Postgres e Keycloak), a API (`nx serve api`)
