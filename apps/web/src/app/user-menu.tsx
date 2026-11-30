@@ -1,9 +1,18 @@
 'use client';
 
 import { signIn, signOut, useSession } from 'next-auth/react';
+import { useEffect } from 'react';
 
 export function UserMenu() {
   const { data: session, status } = useSession();
+
+  // Se a renovação do access token falhou (refresh_token expirado/revogado),
+  // o único jeito de recuperar é logar de novo no Keycloak.
+  useEffect(() => {
+    if (session?.error === 'RefreshTokenError') {
+      signIn('keycloak');
+    }
+  }, [session?.error]);
 
   if (status === 'loading') {
     return null;

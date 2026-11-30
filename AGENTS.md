@@ -63,6 +63,17 @@ sendo feito e por quê — não apenas execute.
   `callbacks.jwt` decodifica o `access_token` do Keycloak pra extrair
   `realm_access.roles` e guarda junto com o `accessToken` no token da sessão;
   `callbacks.session` expõe os dois em `session.accessToken`/`session.roles`.
+- **Renovação automática do access token**: o `access_token` do Keycloak expira
+  em 5 min (`expires_in`). `callbacks.jwt` guarda `accessTokenExpires`
+  (`account.expires_at * 1000`, já em ms) e `refreshToken`; em toda chamada
+  sem `account` (ou seja, não é o primeiro login), confere se já passou da
+  validade e, se sim, troca o `refresh_token` por um novo `access_token` no
+  endpoint `/protocol/openid-connect/token` do Keycloak (`grant_type=refresh_token`).
+  Se a renovação falhar (refresh_token expirado/revogado), marca
+  `token.error = 'RefreshTokenError'`; `UserMenu` observa `session.error` e
+  chama `signIn('keycloak')` de novo automaticamente. **Testado de verdade**
+  esperando os 5 minutos reais passarem e confirmando que o `access_token`
+  muda sozinho, sem precisar relogar.
 - **Next.js 16 renomeou `middleware.ts` para `proxy.ts`** (mesma função, só
   nome do arquivo/export mudou — `middleware` virou deprecated). Esse projeto
   já usa `apps/web/src/proxy.ts`. Não recriar `middleware.ts`.
