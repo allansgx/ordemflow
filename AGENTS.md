@@ -66,3 +66,9 @@ sendo feito e por quê — não apenas execute.
   pedir para o usuário rodar, não fazer por conta própria.
 - Ao fechar uma issue com um commit/PR, referenciar (`Closes #N`) para fechar
   automaticamente no merge.
+
+## Push
+
+- `git push` do WSL não tem credenciais do GitHub configuradas. Usar
+  `git.exe push` (o Git do Windows, que já está autenticado) em vez do
+  `git` do Linux.
