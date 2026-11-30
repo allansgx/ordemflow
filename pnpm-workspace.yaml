@@ -6,3 +6,6 @@ allowBuilds:
   "@swc/core": false
   "@nestjs/core": false
   sharp: false
+  esbuild: true
+  '@prisma/engines': true
+  prisma: true
