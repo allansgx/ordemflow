@@ -35,11 +35,17 @@ sendo feito e por quê — não apenas execute.
 
 ## Prisma
 
-- O client é gerado em `apps/api/src/generated/prisma` (TypeScript puro, Prisma 7),
-  não em `node_modules`. É gitignored — rode `pnpm db:generate` após clonar o repo
-  ou mudar `prisma/schema.prisma`.
+- `generator client` usa `provider = "prisma-client-js"` (o gerador clássico,
+  compilado), **não** `"prisma-client"` (o novo gerador TS do Prisma 7). O novo
+  gerador usa `export * as X` e `import.meta.url`, que quebram o build do
+  Webpack do NestJS (`Cannot get final name for export`, depois
+  `Class extends value undefined`). Não trocar sem resolver isso primeiro.
+- O client é gerado em `apps/api/src/generated/prisma`, não em `node_modules`.
+  É gitignored — rode `pnpm db:generate` após clonar o repo ou mudar
+  `prisma/schema.prisma`.
 - Conectar ao banco exige um **driver adapter** explícito (`@prisma/adapter-pg`),
-  não basta mais só a `DATABASE_URL`.
+  mesmo com o gerador clássico — não basta mais só a `DATABASE_URL` (mudança do
+  Prisma 7, vale para os dois geradores).
 - Depois de mudar o schema: `pnpm db:migrate`.
 
 ## Commits
