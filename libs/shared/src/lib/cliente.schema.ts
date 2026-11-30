@@ -10,3 +10,10 @@ export const atualizarClienteSchema = clienteSchema.partial();
 
 export type ClienteInput = z.infer<typeof clienteSchema>;
 export type AtualizarClienteInput = z.infer<typeof atualizarClienteSchema>;
+
+// A entidade como ela volta da API (datas chegam como string ISO via JSON).
+export interface Cliente extends ClienteInput {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+}

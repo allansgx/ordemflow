@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 export default function Index() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-50 p-8">
@@ -5,6 +7,9 @@ export default function Index() {
       <p className="text-slate-600">
         Sistema de ordens de serviço. Em construção.
       </p>
+      <Link href="/clientes" className="text-slate-900 underline">
+        Ver clientes
+      </Link>
     </main>
   );
 }

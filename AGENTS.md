@@ -22,9 +22,8 @@ sendo feito e por quê — não apenas execute.
 
 ## Portas
 
-- API (NestJS) e Web (Next.js) usam `3000` por padrão — ainda não resolvido.
-  Quando os dois precisarem rodar ao mesmo tempo, decidir e documentar aqui qual
-  porta cada um usa (provável: API fica em `3000`, Web muda para `4200`).
+- API (NestJS): `3000`. Web (Next.js): `4200` (configurado em
+  `apps/web/project.json`, target `dev`, `args: ["--port=4200"]`).
 
 ## Banco de dados
 
