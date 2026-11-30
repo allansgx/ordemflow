@@ -15,7 +15,10 @@ async function getCachedSession() {
     return cachedSession;
   }
   if (!pendingFetch) {
-    pendingFetch = getSession().finally(() => {
+    // broadcast:false — sem isso, cada busca avisa (via BroadcastChannel)
+    // todo SessionProvider montado na página pra buscar de novo, incluindo
+    // o nosso próprio, criando um round-trip redundante.
+    pendingFetch = getSession({ broadcast: false }).finally(() => {
       pendingFetch = null;
     });
   }
