@@ -53,3 +53,17 @@ sendo feito e por quê — não apenas execute.
 - Em **inglês**, seguindo **Conventional Commits** (`feat:`, `fix:`, `chore:`, etc.).
 - Mensagem clara e direta: alguém deve ler e entender rápido, sem se cansar.
   Evite detalhar demais — um resumo do que mudou e, se não for óbvio, por quê.
+
+## GitHub Issues
+
+- Uma issue leve por etapa grande do roteiro (ex.: "Autenticação com Keycloak").
+  Não criar issues retroativas para o que já foi feito — isso já fica registrado
+  nos commits, aqui no AGENTS.md e na conversa.
+- `gh` não está instalado no WSL; usar `gh.exe` (o CLI do Windows, acessível via
+  interop do WSL). Precisa de `git config --global --add safe.directory` no
+  `.gitconfig` do **Windows** (não no do WSL) apontando para o caminho
+  `//wsl.localhost/Ubuntu/...` do projeto — sem isso o `gh.exe` recusa o repo
+  por "dubious ownership". Mudar esse config é uma config global do Windows:
+  pedir para o usuário rodar, não fazer por conta própria.
+- Ao fechar uma issue com um commit/PR, referenciar (`Closes #N`) para fechar
+  automaticamente no merge.
