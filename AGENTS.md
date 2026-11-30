@@ -123,6 +123,17 @@ sendo feito e por quê — não apenas execute.
   pra teste/script — não é o fluxo que o Next.js usa): sem token → 401;
   token de role sem permissão → 403; token forjado (assinatura inválida)
   → 401. Script de teste não ficou no repo (era só pra validar manualmente).
+- **Responsável técnico sem tabela de usuários local**: `OrdemServico` guarda
+  `tecnicoSub` (o `sub` do Keycloak, estável enquanto a conta existir — serve
+  pra filtrar/buscar) e `tecnicoNome` (retrato do nome no momento da
+  atribuição, sobrevive se a conta for excluída depois — mesma ideia de uma
+  nota fiscal registrar o nome do cliente, não só o ID). Os dois são
+  preenchidos automaticamente a partir do token de quem chama
+  `POST /ordens-servico/:id/orcar`.
+- **`Decimal` do Prisma vira string no JSON**: `quantidade`/`valorUnitario`
+  de `ItemOrcamento` chegam na resposta da API como `"150.5"`, não `150.5`
+  — é o `toJSON()` do decimal.js (evita perda de precisão convertendo pra
+  `number`). O frontend vai precisar converter (`Number(...)`) antes de somar.
 
 ## Rodar tudo de uma vez
 
