@@ -6,6 +6,7 @@ import type {
   StatusOrdemServico,
 } from '@ordemflow/shared';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificacoesService } from '../notificacoes/notificacoes.service';
 
 const TRANSICOES: Record<StatusOrdemServico, StatusOrdemServico[]> = {
   ABERTA: ['ORCADA', 'CANCELADA'],
@@ -18,7 +19,10 @@ const TRANSICOES: Record<StatusOrdemServico, StatusOrdemServico[]> = {
 
 @Injectable()
 export class OrdensServicoService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notificacoes: NotificacoesService,
+  ) {}
 
   create(data: OrdemServicoInput) {
     return this.prisma.ordemServico.create({ data, include: { itens: true } });
@@ -106,8 +110,14 @@ export class OrdensServicoService {
     return this.transicionar(id, 'EM_EXECUCAO');
   }
 
-  concluir(id: string) {
-    return this.transicionar(id, 'CONCLUIDA');
+  async concluir(id: string) {
+    const ordem = await this.transicionar(id, 'CONCLUIDA');
+    await this.notificacoes.notificarConclusao({
+      ordemServicoId: ordem.id,
+      titulo: ordem.titulo,
+      clienteId: ordem.clienteId,
+    });
+    return ordem;
   }
 
   cancelar(id: string) {

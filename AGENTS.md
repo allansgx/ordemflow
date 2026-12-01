@@ -135,6 +135,34 @@ sendo feito e por quê — não apenas execute.
   — é o `toJSON()` do decimal.js (evita perda de precisão convertendo pra
   `number`). O frontend vai precisar converter (`Number(...)`) antes de somar.
 
+## Fila (Redis + BullMQ)
+
+- Redis sobe junto com `pnpm infra:up`, contêiner `ordemflow_redis`, porta
+  `6379`, sem senha (só dev). Endereço configurado via `REDIS_HOST`/`REDIS_PORT`
+  no `.env`, lidos em `BullModule.forRoot(...)` no `AppModule`.
+- **`bullmq` trata o cliente Redis como peer dependency opcional** (`ioredis`,
+  `redis` ou até `pg` — ele suporta múltiplos backends). Como o projeto já
+  tinha `pg` instalado (pro Prisma), o pnpm "satisfez" esse peer com ele e
+  nunca instalou o `ioredis` de verdade — a fila bootava sem erro, mas todo
+  job ficava preso (nunca chegava no Redis). Precisou instalar `ioredis`
+  manualmente (`pnpm add ioredis`).
+- `apps/api/src/notificacoes/`: primeiro producer/worker do projeto, pra
+  aprender o padrão. Quando uma ordem de serviço é concluída
+  (`OrdensServicoService.concluir`), um job é enfileirado
+  (`NotificacoesService.notificarConclusao`); o worker
+  (`NotificacoesProcessor`) processa com um delay proposital de 2s simulando
+  trabalho real (enviar notificação pra esse cliente) e só loga — não há
+  envio de e-mail/SMS de verdade.
+- **Cuidado com import circular no nome da fila**: a constante do nome da
+  fila (`FILA_NOTIFICACOES`) precisa morar num arquivo próprio
+  (`notificacoes.constants.ts`), não dentro do `.module.ts`. Se o module
+  exporta a constante e o service/processor importam ela de volta do module
+  (que por sua vez importa o service/processor como providers), vira um ciclo
+  de `require` — a constante chega como `undefined` em quem a importa de
+  volta, e o BullMQ silenciosamente cai no nome de fila `"default"` em vez do
+  nome real (erro só aparece depois, como "`BullQueue_default` não
+  encontrado" ao injetar a fila certa).
+
 ## Rodar tudo de uma vez
 
 - `pnpm dev` sobe a infra (`infra:up` — Postgres e Keycloak), a API (`nx serve api`)
@@ -158,6 +186,16 @@ sendo feito e por quê — não apenas execute.
   mesmo com o gerador clássico — não basta mais só a `DATABASE_URL` (mudança do
   Prisma 7, vale para os dois geradores).
 - Depois de mudar o schema: `pnpm db:migrate`.
+- **Erro intermitente, não reproduzido ainda**: apareceu uma vez em runtime
+  `ReferenceError: Must call super constructor in derived class before
+  accessing 'this' or returning from derived constructor`, vindo de dentro do
+  runtime gerado do Prisma (`generated/prisma/runtime/client.js`, função
+  `interpretNode`/`execute` — é o interpretador de query plan do driver
+  adapter, clientVersion `7.10.1`). Tentei reproduzir com violação de FK,
+  campos `Decimal`, `findMany`/`findUnique` com `include` — nenhum reproduziu;
+  todos voltaram erro normal (`PrismaClientKnownRequestError`) ou sucesso. Se
+  aparecer de novo, anotar exatamente qual ação/request disparou antes de
+  investigar mais.
 
 ## Commits
 
