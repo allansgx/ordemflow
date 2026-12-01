@@ -13,12 +13,19 @@ import { useParams, useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import {
   adicionarItem,
+  baixarBlob,
   buscarOrdemServico,
+  buscarPdf,
   executarAcaoStatus,
   removerItem,
   removerOrdemServico,
+  solicitarPdf,
   type AcaoStatus,
 } from '../../../lib/ordens-servico-api';
+
+function esperar(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 const STATUS_LABEL: Record<StatusOrdemServico, string> = {
   ABERTA: 'Aberta',
@@ -108,6 +115,21 @@ export default function OrdemServicoPage() {
     onSuccess: () => router.push('/ordens-servico'),
   });
 
+  const baixarPdfMutation = useMutation({
+    mutationFn: async () => {
+      await solicitarPdf(id);
+      // O PDF é gerado por um worker da fila, não na hora — fica tentando
+      // buscar por até ~15s (o job normalmente processa em ~2s).
+      for (let tentativa = 0; tentativa < 15; tentativa++) {
+        await esperar(1000);
+        const blob = await buscarPdf(id);
+        if (blob) return blob;
+      }
+      throw new Error('Tempo esgotado esperando o PDF ficar pronto');
+    },
+    onSuccess: (blob) => baixarBlob(blob, `ordem-${id}.pdf`),
+  });
+
   if (isLoading) {
     return <p className="p-8 text-slate-500">Carregando...</p>;
   }
@@ -150,6 +172,14 @@ export default function OrdemServicoPage() {
           </button>
         ))}
 
+        <button
+          onClick={() => baixarPdfMutation.mutate()}
+          disabled={baixarPdfMutation.isPending}
+          className="rounded border border-slate-300 px-4 py-2 text-sm text-slate-700 disabled:opacity-50"
+        >
+          {baixarPdfMutation.isPending ? 'Gerando PDF...' : 'Baixar PDF'}
+        </button>
+
         {podeExcluir && (
           <button
             onClick={() => removerOrdemMutation.mutate()}
@@ -163,6 +193,9 @@ export default function OrdemServicoPage() {
 
       {acaoMutation.isError && (
         <p className="text-sm text-red-600">Não foi possível executar essa ação.</p>
+      )}
+      {baixarPdfMutation.isError && (
+        <p className="text-sm text-red-600">Não foi possível gerar o PDF.</p>
       )}
 
       <section className="flex flex-col gap-2">

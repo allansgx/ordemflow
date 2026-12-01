@@ -6,7 +6,12 @@ import { ordemServicoSchema, type OrdemServicoInput } from '@ordemflow/shared';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { listarClientes } from '../../lib/clientes-api';
-import { criarOrdemServico, listarOrdensServico } from '../../lib/ordens-servico-api';
+import {
+  baixarBlob,
+  criarOrdemServico,
+  exportarExcel,
+  listarOrdensServico,
+} from '../../lib/ordens-servico-api';
 
 const STATUS_LABEL: Record<string, string> = {
   ABERTA: 'Aberta',
@@ -50,6 +55,11 @@ export default function OrdensServicoPage() {
   function onSubmit(data: OrdemServicoInput) {
     criarMutation.mutate(data);
   }
+
+  const exportarExcelMutation = useMutation({
+    mutationFn: exportarExcel,
+    onSuccess: (blob) => baixarBlob(blob, 'ordens-servico.xlsx'),
+  });
 
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-8 p-8">
@@ -116,7 +126,16 @@ export default function OrdensServicoPage() {
       </form>
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-medium text-slate-700">Lista</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="font-medium text-slate-700">Lista</h2>
+          <button
+            onClick={() => exportarExcelMutation.mutate()}
+            disabled={exportarExcelMutation.isPending}
+            className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700 disabled:opacity-50"
+          >
+            {exportarExcelMutation.isPending ? 'Exportando...' : 'Exportar Excel'}
+          </button>
+        </div>
 
         {isLoading && <p className="text-slate-500">Carregando...</p>}
         {isError && (

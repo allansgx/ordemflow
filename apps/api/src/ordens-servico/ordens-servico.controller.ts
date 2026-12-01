@@ -4,12 +4,15 @@ import {
   Delete,
   Get,
   HttpCode,
+  NotFoundException,
   Param,
   Patch,
   Post,
   Req,
+  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
+import * as fs from 'node:fs';
 import {
   atualizarOrdemServicoSchema,
   itemOrcamentoSchema,
@@ -19,6 +22,7 @@ import {
   OrdemServicoInput,
 } from '@ordemflow/shared';
 import { ZodValidationPipe } from '../common/zod-validation/zod-validation.pipe';
+import { PdfService } from '../pdf/pdf.service';
 import { OrdensServicoService } from './ordens-servico.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -31,7 +35,10 @@ interface RequestComUsuario {
 @Controller('ordens-servico')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class OrdensServicoController {
-  constructor(private readonly ordensServicoService: OrdensServicoService) {}
+  constructor(
+    private readonly ordensServicoService: OrdensServicoService,
+    private readonly pdfService: PdfService,
+  ) {}
 
   @Post()
   @Roles('admin', 'tecnico')
@@ -42,6 +49,15 @@ export class OrdensServicoController {
   @Get()
   findAll() {
     return this.ordensServicoService.findAll();
+  }
+
+  @Get('relatorios/excel')
+  async relatorioExcel() {
+    const buffer = await this.ordensServicoService.relatorioExcel();
+    return new StreamableFile(Buffer.from(buffer), {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      disposition: 'attachment; filename="ordens-servico.xlsx"',
+    });
   }
 
   @Get(':id')
@@ -112,5 +128,22 @@ export class OrdensServicoController {
   @Roles('admin', 'tecnico')
   cancelar(@Param('id') id: string) {
     return this.ordensServicoService.cancelar(id);
+  }
+
+  @Post(':id/pdf')
+  async gerarPdf(@Param('id') id: string) {
+    await this.ordensServicoService.findOne(id);
+    return this.pdfService.solicitarPdf(id);
+  }
+
+  @Get(':id/pdf')
+  async baixarPdf(@Param('id') id: string) {
+    if (!this.pdfService.pdfExiste(id)) {
+      throw new NotFoundException('PDF ainda não foi gerado pra essa ordem de serviço');
+    }
+    return new StreamableFile(fs.createReadStream(this.pdfService.caminhoArquivo(id)), {
+      type: 'application/pdf',
+      disposition: `attachment; filename="ordem-${id}.pdf"`,
+    });
   }
 }

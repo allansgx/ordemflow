@@ -5,6 +5,9 @@ dist
 tmp
 out-tsc
 
+# PDFs gerados em runtime (apps/api/src/pdf/)
+apps/api/storage/
+
 # dependencies
 node_modules
 

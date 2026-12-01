@@ -5,6 +5,7 @@ import type {
   OrdemServicoInput,
   StatusOrdemServico,
 } from '@ordemflow/shared';
+import ExcelJS from 'exceljs';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificacoesService } from '../notificacoes/notificacoes.service';
 
@@ -122,5 +123,41 @@ export class OrdensServicoService {
 
   cancelar(id: string) {
     return this.transicionar(id, 'CANCELADA');
+  }
+
+  async relatorioExcel() {
+    const ordens = await this.prisma.ordemServico.findMany({
+      include: { itens: true, cliente: true },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const workbook = new ExcelJS.Workbook();
+    const planilha = workbook.addWorksheet('Ordens de serviço');
+    planilha.columns = [
+      { header: 'Título', key: 'titulo', width: 30 },
+      { header: 'Cliente', key: 'cliente', width: 25 },
+      { header: 'Status', key: 'status', width: 15 },
+      { header: 'Técnico', key: 'tecnico', width: 20 },
+      { header: 'Total', key: 'total', width: 15, style: { numFmt: '"R$" #,##0.00' } },
+      { header: 'Criada em', key: 'criadaEm', width: 20 },
+    ];
+    planilha.getRow(1).font = { bold: true };
+
+    for (const ordem of ordens) {
+      const total = ordem.itens.reduce(
+        (soma, item) => soma + item.quantidade.toNumber() * item.valorUnitario.toNumber(),
+        0,
+      );
+      planilha.addRow({
+        titulo: ordem.titulo,
+        cliente: ordem.cliente.nome,
+        status: ordem.status,
+        tecnico: ordem.tecnicoNome ?? '—',
+        total,
+        criadaEm: ordem.createdAt.toLocaleDateString('pt-BR'),
+      });
+    }
+
+    return workbook.xlsx.writeBuffer();
   }
 }

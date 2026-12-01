@@ -163,12 +163,52 @@ sendo feito e por quê — não apenas execute.
   nome real (erro só aparece depois, como "`BullQueue_default` não
   encontrado" ao injetar a fila certa).
 
+## PDF e Excel
+
+- **Escolhido `pdfme` em vez de Puppeteer** pro PDF: `pdfme` é JS puro,
+  baseado em template (campos com posição/tamanho em mm), não precisa de
+  navegador — roda leve dentro do worker da fila. Puppeteer abriria um
+  Chromium headless por job (~300MB, processo pesado), que faria sentido se
+  precisássemos reaproveitar um HTML/CSS já estilizado, mas pro nosso PDF
+  (cliente + tabela de itens + total) o `pdfme` é simples e direto.
+- `apps/api/src/pdf/`: geração do PDF do orçamento/ordem de serviço acontece
+  **dentro de um job da fila** (reaproveitando o Redis+BullMQ da seção
+  anterior), não na hora da requisição — `POST /ordens-servico/:id/pdf`
+  enfileira e devolve `{ jobId }` na hora; o worker (`PdfProcessor`) gera o
+  PDF com `@pdfme/generator` e salva em `apps/api/storage/pdfs/<id>.pdf`
+  (pasta gitignored, criada em runtime); `GET /ordens-servico/:id/pdf` serve
+  o arquivo se já existir, ou `404` se o worker ainda não terminou. O
+  frontend lida com isso fazendo *polling* da rota GET a cada 1s depois do
+  POST (ver `apps/web/src/app/ordens-servico/[id]/page.tsx`).
+- **Página do `schemas` do `pdfme` é um array, não um objeto**: cada "campo"
+  do template precisa de `{ name, type, position, width, height, ... }` —
+  passar um `Record<string, Schema>` (sem `name`, indexado pela chave) dá
+  erro de tipo na hora de montar o `Template` (a versão instalada, `6.2.8`,
+  já usa esse formato; versões antigas da doc do pdfme por aí mostram o
+  formato antigo em objeto).
+- **Fonte em negrito não existe por padrão**: a fonte default do `pdfme`
+  (`getDefaultFont()`) só registra `"Roboto"` — tentar usar um `fontName`
+  tipo `"NotoSerif-Bold"` sem registrar essa fonte explicitamente no
+  `generate()` quebra. Pra destacar texto sem complicar, usamos só
+  `fontSize` maior em vez de negrito.
+- Exportação em Excel (`GET /ordens-servico/relatorios/excel`, com
+  `ExcelJS`) é **síncrona**, sem passar pela fila — gerar uma planilha com
+  os dados já carregados é rápido o suficiente pra não precisar de job em
+  background (diferente do PDF, que a issue pediu explicitamente via fila).
+
 ## Rodar tudo de uma vez
 
 - `pnpm dev` sobe a infra (`infra:up` — Postgres e Keycloak), a API (`nx serve api`)
   e o Web (`nx dev web`) juntos, via `concurrently`, com saída colorida por
   serviço (`[api]`/`[web]`). `Ctrl+C` encerra API e Web, mas a infra continua
   rodando (não precisa reiniciar toda hora) — para parar ela também, `pnpm infra:down`.
+- **O `nx serve api` nem sempre recarrega sozinho** quando a mudança envolve
+  pacote novo instalado ou módulo novo (aconteceu com `ioredis`, com as rotas
+  de PDF): o `dist/apps/api/main.js` é reescrito, mas o processo Node que já
+  estava rodando não reinicia — precisa parar (`Ctrl+C`) e rodar `pnpm dev`
+  de novo pra valer. Editar um arquivo já existente recarrega sozinho
+  normalmente; arquivo novo ou dependência nova, não confiar — testar e, se
+  der 404/comportamento antigo, pedir reinício.
 - O Nx carrega o `.env` da raiz automaticamente em qualquer task (`nx serve`,
   `nx dev`, etc.) — não precisa de `--env-file` manual nesses casos.
 

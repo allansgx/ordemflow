@@ -68,3 +68,38 @@ export async function executarAcaoStatus(
   );
   return data;
 }
+
+export async function solicitarPdf(ordemId: string): Promise<{ jobId: string }> {
+  const { data } = await apiClient.post<{ jobId: string }>(`/ordens-servico/${ordemId}/pdf`);
+  return data;
+}
+
+// null enquanto o job da fila ainda não terminou (404) — não é erro, é "ainda não".
+export async function buscarPdf(ordemId: string): Promise<Blob | null> {
+  try {
+    const { data } = await apiClient.get(`/ordens-servico/${ordemId}/pdf`, {
+      responseType: 'blob',
+    });
+    return data;
+  } catch (err: unknown) {
+    const status = (err as { response?: { status?: number } })?.response?.status;
+    if (status === 404) return null;
+    throw err;
+  }
+}
+
+export async function exportarExcel(): Promise<Blob> {
+  const { data } = await apiClient.get('/ordens-servico/relatorios/excel', {
+    responseType: 'blob',
+  });
+  return data;
+}
+
+export function baixarBlob(blob: Blob, nomeArquivo: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = nomeArquivo;
+  link.click();
+  URL.revokeObjectURL(url);
+}
