@@ -35,7 +35,35 @@ services:
     volumes:
       - ordemflow_redis_data:/data
 
+  loki:
+    image: grafana/loki:3.0.0
+    container_name: ordemflow_loki
+    restart: unless-stopped
+    command: -config.file=/etc/loki/local-config.yaml
+    ports:
+      - '3100:3100'
+    volumes:
+      - ./loki/loki-config.yaml:/etc/loki/local-config.yaml:ro
+      - ordemflow_loki_data:/loki
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: ordemflow_grafana
+    restart: unless-stopped
+    depends_on:
+      - loki
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+    ports:
+      - '3001:3000'
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ordemflow_grafana_data:/var/lib/grafana
+
 volumes:
   ordemflow_postgres_data:
   ordemflow_keycloak_data:
   ordemflow_redis_data:
+  ordemflow_loki_data:
+  ordemflow_grafana_data:

@@ -196,6 +196,40 @@ sendo feito e por quê — não apenas execute.
   os dados já carregados é rápido o suficiente pra não precisar de job em
   background (diferente do PDF, que a issue pediu explicitamente via fila).
 
+## Observabilidade (Pino + Loki + Grafana)
+
+- Loki (`ordemflow_loki`, porta `3100`) e Grafana (`ordemflow_grafana`, porta
+  `3001` no host — `3000` já é a API) sobem junto com `pnpm infra:up`. Config
+  do Loki em `loki/loki-config.yaml` (storage local em filesystem, modo
+  single-binary — não serve pra produção, só pra estudo). Grafana já vem com
+  o datasource do Loki pré-configurado via provisioning
+  (`grafana/provisioning/datasources/loki.yaml`), sem precisar cadastrar na
+  mão — abrir `http://localhost:3001` e já tem acesso de admin (anônimo, só
+  dev: `GF_AUTH_ANONYMOUS_ENABLED`).
+- `LoggerModule.forRoot(...)` (pacote `nestjs-pino`) em `AppModule` substitui
+  o logger padrão do Nest. `main.ts` usa `bufferLogs: true` +
+  `app.useLogger(app.get(Logger))` — sem isso, logs de inicialização de
+  outros módulos (que rodam antes da troca de logger) se perderiam ou sairiam
+  no formato antigo do Nest.
+- Cada log sai **em dois lugares ao mesmo tempo** via `pino.transport`
+  (`targets`): `pino-pretty` no terminal (legível, só pra dev) e `pino-loki`
+  mandando o mesmo log, em JSON, pro Loki (`LOKI_URL` no `.env`, padrão
+  `http://localhost:3100` — é o processo da API rodando no host falando com
+  o Loki do Docker, por isso `localhost` e não `loki` como nos containers).
+  `pino-http` (dependência do `nestjs-pino`) já loga toda request/response
+  HTTP automaticamente, sem precisar escrever middleware de log na mão.
+- **Achado um problema de segurança real nesse processo**: sem configurar
+  `redact`, o `pino-http` loga o header `Authorization` **inteiro** (o JWT em
+  texto puro) em cada request — e isso ia parar no Loki, guardado. Corrigido
+  com `pinoHttp.redact: { paths: ['req.headers.authorization',
+  'req.headers.cookie'], censor: '[Redacted]' }`. Qualquer novo header
+  sensível que aparecer (ex.: outro token, API key) precisa entrar nessa
+  lista também — não é automático.
+- Consultar logs direto via API do Loki (sem abrir o Grafana), útil pra
+  depurar: `curl -G http://localhost:3100/loki/api/v1/query_range
+  --data-urlencode 'query={app="ordemflow-api"}' --data-urlencode
+  "start=<epoch-nanosegundos>"`.
+
 ## Rodar tudo de uma vez
 
 - `pnpm dev` sobe a infra (`infra:up` — Postgres e Keycloak), a API (`nx serve api`)
