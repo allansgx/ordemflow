@@ -12,6 +12,9 @@ export default function Index() {
       <Link href="/clientes" className="text-slate-900 underline">
         Ver clientes
       </Link>
+      <Link href="/ordens-servico" className="text-slate-900 underline">
+        Ver ordens de serviço
+      </Link>
     </main>
   );
 }
