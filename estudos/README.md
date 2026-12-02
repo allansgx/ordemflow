@@ -14,5 +14,5 @@ Um arquivo por issue/etapa grande. Escreve do seu jeito, não precisa ser formal
 - [04-redis-bullmq.md](./04-redis-bullmq.md) — Issue #4
 - [05-pdf-excel.md](./05-pdf-excel.md) — Issue #5
 - [06-observabilidade.md](./06-observabilidade.md) — Issue #6
-- 07-testes.md — Issue #7
+- [07-testes.md](./07-testes.md) — Issue #7
 - 08-cicd.md — Issue #8
