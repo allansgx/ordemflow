@@ -10,3 +10,4 @@ allowBuilds:
   '@prisma/engines': true
   prisma: true
   msgpackr-extract: true
+  core-js-pure: false

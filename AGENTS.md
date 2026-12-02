@@ -230,6 +230,67 @@ sendo feito e por quê — não apenas execute.
   --data-urlencode 'query={app="ordemflow-api"}' --data-urlencode
   "start=<epoch-nanosegundos>"`.
 
+## Testes (Vitest) e Storybook
+
+- **Vitest em vez de Jest de propósito** — é a stack real da empresa, não o
+  que o `@nx/nest`/`@nx/next` geram por padrão (que seria Jest). `apps/api`
+  e `apps/web` nunca tiveram `jest.config.ts` de verdade (só sobraram uns
+  `.spec.ts` de boilerplate "should be defined", sem teste de regra
+  nenhuma — removidos: não valia a pena manter teste que não testa nada,
+  dado o escopo que escolhemos — ver próximo tópico). `apps/api-e2e`
+  continua em Jest, sem mexer (fora do escopo dessa issue).
+- **Escopo escolhido**: testar regra de negócio **pura**, sem mockar o
+  Prisma pra cada service — CPF (`libs/shared`), schemas Zod (`libs/shared`),
+  mapa de transição de status, `RolesGuard`, `ZodValidationPipe`. Testar
+  `ClientesService`/`OrdensServicoService` exigiria mockar o `PrismaService`
+  inteiro pra cada método só pra voltar a validar lógica que, na real, mora
+  nos schemas e nos guards — decidido deixar esse tipo de teste (integração
+  de service) pra depois, se fizer falta.
+- **`libs/shared`** (`vitest.config.mts`) é o caso mais simples: TypeScript
+  puro, sem decorator, sem navegador — roda direto, sem plugin nenhum.
+- **`apps/api`** (`vite.config.mts`) precisa do plugin `unplugin-swc`. O
+  NestJS resolve injeção de dependência pelo **tipo** do parâmetro do
+  construtor, usando `emitDecoratorMetadata` do TypeScript — o
+  transformador padrão do Vite/Vitest (esbuild) **não gera** essa metadata
+  (ele só apaga os decorators, sem registrar os tipos). Só o SWC gera. Sem
+  o plugin, os testes que só fazem `new Classe(mockManual)` passam
+  tranquilos (não dependem de DI nenhuma) e escondem o problema — por isso
+  existe um teste dedicado só pra provar que a metadata está sendo gerada
+  de verdade (`ordens-servico.service.di.spec.ts`, não é teste de regra de
+  negócio, é teste de infraestrutura).
+- Pra extrair a regra de transição de status (`ABERTA → ORCADA → ...`) pra
+  um teste sem precisar do Prisma, ela saiu do `OrdensServicoService` e virou
+  uma função pura (`podeTransicionar`) em
+  `apps/api/src/ordens-servico/transicoes-status.ts` — o service só chama
+  essa função, não duplica a regra.
+- **`apps/web`** (`vite.config.mts`) usa `@vitejs/plugin-react` + `jsdom` +
+  Testing Library. **Precisa de `afterEach(cleanup)` manual** no
+  `vitest-setup.ts` — sem isso, o DOM de um teste continua de pé no
+  próximo (vira `Found multiple elements`), porque a limpeza automática da
+  Testing Library depende de detectar um test runner global que, aqui, não
+  está configurado como `globals: true`.
+- **Sem componente reutilizável, Storybook não tem o que mostrar**: antes
+  de configurar o Storybook, veio a extração de 3 componentes de
+  `apps/web/src/components/` (`Button`, `StatusBadge`, `FormField`) de
+  dentro das páginas de Clientes/Ordens de Serviço, que tinham o mesmo
+  Tailwind repetido em cada botão/badge/campo de formulário — reduz
+  duplicação e dá um alvo de verdade pro Storybook.
+- Storybook configurado na mão (`apps/web/.storybook/`), sem usar o
+  `storybook init` interativo — esse workspace não tem `package.json` por
+  app (tudo é instalado na raiz via pnpm), e o instalador do Storybook
+  assume um projeto com `package.json` próprio pra detectar framework e
+  instalar dependência sozinho; mais seguro escrever `main.ts`/`preview.ts`
+  direto. Framework `@storybook/nextjs`. **`@storybook/addon-essentials`
+  resolveu numa versão bem mais antiga (`8.6.14`) que o `storybook` core
+  (`11.0.0`)** — matou o build; removido porque, a partir da v8, essas
+  funcionalidades (controls, actions, docs) já vêm embutidas no core, o
+  addon separado ficou órfão/desatualizado.
+- Rodar: `pnpm nx run shared:test` / `api:test` / `web:test` (cada um via
+  `vitest run`, target `nx:run-commands` manual — não usamos o plugin
+  `@nx/vite` pronto, escrito à mão igual o resto do projeto). Storybook:
+  `pnpm nx run web:storybook` (dev, porta `6006`) ou `web:build-storybook`
+  (build estático, bom teste de fumaça sem precisar abrir navegador).
+
 ## Rodar tudo de uma vez
 
 - `pnpm dev` sobe a infra (`infra:up` — Postgres e Keycloak), a API (`nx serve api`)

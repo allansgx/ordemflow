@@ -8,6 +8,9 @@ out-tsc
 # PDFs gerados em runtime (apps/api/src/pdf/)
 apps/api/storage/
 
+# build estático do Storybook
+storybook-static
+
 # dependencies
 node_modules
 

@@ -8,15 +8,7 @@ import type {
 import ExcelJS from 'exceljs';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificacoesService } from '../notificacoes/notificacoes.service';
-
-const TRANSICOES: Record<StatusOrdemServico, StatusOrdemServico[]> = {
-  ABERTA: ['ORCADA', 'CANCELADA'],
-  ORCADA: ['APROVADA', 'CANCELADA'],
-  APROVADA: ['EM_EXECUCAO', 'CANCELADA'],
-  EM_EXECUCAO: ['CONCLUIDA', 'CANCELADA'],
-  CONCLUIDA: [],
-  CANCELADA: [],
-};
+import { podeTransicionar } from './transicoes-status';
 
 @Injectable()
 export class OrdensServicoService {
@@ -83,8 +75,7 @@ export class OrdensServicoService {
     extra?: Record<string, unknown>,
   ) {
     const ordem = await this.findOne(id);
-    const permitidos = TRANSICOES[ordem.status as StatusOrdemServico];
-    if (!permitidos.includes(destino)) {
+    if (!podeTransicionar(ordem.status as StatusOrdemServico, destino)) {
       throw new BadRequestException(
         `Não é possível mudar o status de ${ordem.status} para ${destino}`,
       );
