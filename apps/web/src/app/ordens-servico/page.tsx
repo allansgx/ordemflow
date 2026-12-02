@@ -5,6 +5,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ordemServicoSchema, type OrdemServicoInput } from '@ordemflow/shared';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
+import { Button } from '../../components/button';
+import { FormField } from '../../components/form-field';
+import { StatusBadge } from '../../components/status-badge';
 import { listarClientes } from '../../lib/clientes-api';
 import {
   baixarBlob,
@@ -12,15 +15,6 @@ import {
   exportarExcel,
   listarOrdensServico,
 } from '../../lib/ordens-servico-api';
-
-const STATUS_LABEL: Record<string, string> = {
-  ABERTA: 'Aberta',
-  ORCADA: 'Orçada',
-  APROVADA: 'Aprovada',
-  EM_EXECUCAO: 'Em execução',
-  CONCLUIDA: 'Concluída',
-  CANCELADA: 'Cancelada',
-};
 
 export default function OrdensServicoPage() {
   const queryClient = useQueryClient();
@@ -71,7 +65,7 @@ export default function OrdensServicoPage() {
       >
         <h2 className="font-medium text-slate-700">Nova ordem de serviço</h2>
 
-        <div className="flex flex-col gap-1">
+        <FormField label="Cliente" error={errors.clienteId?.message}>
           <select
             {...register('clienteId')}
             defaultValue=""
@@ -86,37 +80,27 @@ export default function OrdensServicoPage() {
               </option>
             ))}
           </select>
-          {errors.clienteId && (
-            <span className="text-sm text-red-600">{errors.clienteId.message}</span>
-          )}
-        </div>
+        </FormField>
 
-        <div className="flex flex-col gap-1">
+        <FormField label="Título" error={errors.titulo?.message}>
           <input
             {...register('titulo')}
             placeholder="Título"
             className="rounded border border-slate-300 px-3 py-2"
           />
-          {errors.titulo && (
-            <span className="text-sm text-red-600">{errors.titulo.message}</span>
-          )}
-        </div>
+        </FormField>
 
-        <div className="flex flex-col gap-1">
+        <FormField label="Descrição">
           <textarea
             {...register('descricao')}
             placeholder="Descrição (opcional)"
             className="rounded border border-slate-300 px-3 py-2"
           />
-        </div>
+        </FormField>
 
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-50"
-        >
+        <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Salvando...' : 'Salvar'}
-        </button>
+        </Button>
 
         {criarMutation.isError && (
           <span className="text-sm text-red-600">
@@ -128,13 +112,13 @@ export default function OrdensServicoPage() {
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
           <h2 className="font-medium text-slate-700">Lista</h2>
-          <button
+          <Button
+            variant="outline"
             onClick={() => exportarExcelMutation.mutate()}
             disabled={exportarExcelMutation.isPending}
-            className="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700 disabled:opacity-50"
           >
             {exportarExcelMutation.isPending ? 'Exportando...' : 'Exportar Excel'}
-          </button>
+          </Button>
         </div>
 
         {isLoading && <p className="text-slate-500">Carregando...</p>}
@@ -154,9 +138,7 @@ export default function OrdensServicoPage() {
               >
                 <div className="flex items-center justify-between">
                   <p className="font-medium text-slate-900">{ordem.titulo}</p>
-                  <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
-                    {STATUS_LABEL[ordem.status] ?? ordem.status}
-                  </span>
+                  <StatusBadge status={ordem.status} />
                 </div>
                 {ordem.tecnicoNome && (
                   <p className="text-sm text-slate-600">Técnico: {ordem.tecnicoNome}</p>

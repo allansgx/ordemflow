@@ -4,6 +4,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { clienteSchema, type ClienteInput } from '@ordemflow/shared';
 import { useForm } from 'react-hook-form';
+import { Button } from '../../components/button';
+import { FormField } from '../../components/form-field';
 import { criarCliente, listarClientes } from '../../lib/clientes-api';
 
 export default function ClientesPage() {
@@ -45,43 +47,33 @@ export default function ClientesPage() {
       >
         <h2 className="font-medium text-slate-700">Novo cliente</h2>
 
-        <div className="flex flex-col gap-1">
+        <FormField label="Nome" error={errors.nome?.message}>
           <input
             {...register('nome')}
             placeholder="Nome"
             className="rounded border border-slate-300 px-3 py-2"
           />
-          {errors.nome && (
-            <span className="text-sm text-red-600">{errors.nome.message}</span>
-          )}
-        </div>
+        </FormField>
 
-        <div className="flex flex-col gap-1">
+        <FormField label="E-mail" error={errors.email?.message}>
           <input
             {...register('email')}
             placeholder="E-mail"
             className="rounded border border-slate-300 px-3 py-2"
           />
-          {errors.email && (
-            <span className="text-sm text-red-600">{errors.email.message}</span>
-          )}
-        </div>
+        </FormField>
 
-        <div className="flex flex-col gap-1">
+        <FormField label="Telefone">
           <input
             {...register('telefone')}
             placeholder="Telefone (opcional)"
             className="rounded border border-slate-300 px-3 py-2"
           />
-        </div>
+        </FormField>
 
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-50"
-        >
+        <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Salvando...' : 'Salvar'}
-        </button>
+        </Button>
 
         {criarMutation.isError && (
           <span className="text-sm text-red-600">

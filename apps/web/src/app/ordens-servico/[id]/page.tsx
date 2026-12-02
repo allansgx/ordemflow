@@ -11,6 +11,9 @@ import type { z } from 'zod';
 import { useSession } from 'next-auth/react';
 import { useParams, useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
+import { Button } from '../../../components/button';
+import { FormField } from '../../../components/form-field';
+import { StatusBadge } from '../../../components/status-badge';
 import {
   adicionarItem,
   baixarBlob,
@@ -26,15 +29,6 @@ import {
 function esperar(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
-
-const STATUS_LABEL: Record<StatusOrdemServico, string> = {
-  ABERTA: 'Aberta',
-  ORCADA: 'Orçada',
-  APROVADA: 'Aprovada',
-  EM_EXECUCAO: 'Em execução',
-  CONCLUIDA: 'Concluída',
-  CANCELADA: 'Cancelada',
-};
 
 const ACOES: {
   acao: AcaoStatus;
@@ -148,9 +142,7 @@ export default function OrdemServicoPage() {
     <main className="mx-auto flex max-w-2xl flex-col gap-8 p-8">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold text-slate-900">{ordem.titulo}</h1>
-        <span className="rounded bg-slate-100 px-2 py-0.5 text-sm text-slate-700">
-          {STATUS_LABEL[ordem.status]}
-        </span>
+        <StatusBadge status={ordem.status} />
       </div>
 
       {ordem.descricao && <p className="text-slate-600">{ordem.descricao}</p>}
@@ -162,32 +154,31 @@ export default function OrdemServicoPage() {
         {ACOES.filter(
           (item) => item.de.includes(ordem.status) && item.roles.some((r) => roles.includes(r)),
         ).map((item) => (
-          <button
+          <Button
             key={item.acao}
             onClick={() => acaoMutation.mutate(item.acao)}
             disabled={acaoMutation.isPending}
-            className="rounded bg-slate-900 px-4 py-2 text-sm text-white disabled:opacity-50"
           >
             {item.label}
-          </button>
+          </Button>
         ))}
 
-        <button
+        <Button
+          variant="outline"
           onClick={() => baixarPdfMutation.mutate()}
           disabled={baixarPdfMutation.isPending}
-          className="rounded border border-slate-300 px-4 py-2 text-sm text-slate-700 disabled:opacity-50"
         >
           {baixarPdfMutation.isPending ? 'Gerando PDF...' : 'Baixar PDF'}
-        </button>
+        </Button>
 
         {podeExcluir && (
-          <button
+          <Button
+            variant="danger"
             onClick={() => removerOrdemMutation.mutate()}
             disabled={removerOrdemMutation.isPending}
-            className="rounded border border-red-600 px-4 py-2 text-sm text-red-600 disabled:opacity-50"
           >
             Excluir ordem
-          </button>
+          </Button>
         )}
       </section>
 
@@ -240,52 +231,43 @@ export default function OrdemServicoPage() {
         >
           <h3 className="font-medium text-slate-700">Adicionar item</h3>
 
-          <div className="flex flex-col gap-1">
+          <FormField label="Descrição" error={errors.descricao?.message}>
             <input
               {...register('descricao')}
               placeholder="Descrição"
               className="rounded border border-slate-300 px-3 py-2"
             />
-            {errors.descricao && (
-              <span className="text-sm text-red-600">{errors.descricao.message}</span>
-            )}
-          </div>
+          </FormField>
 
           <div className="flex gap-3">
-            <div className="flex flex-1 flex-col gap-1">
-              <input
-                {...register('quantidade')}
-                placeholder="Quantidade"
-                type="number"
-                step="any"
-                className="rounded border border-slate-300 px-3 py-2"
-              />
-              {errors.quantidade && (
-                <span className="text-sm text-red-600">{errors.quantidade.message}</span>
-              )}
+            <div className="flex-1">
+              <FormField label="Quantidade" error={errors.quantidade?.message}>
+                <input
+                  {...register('quantidade')}
+                  placeholder="Quantidade"
+                  type="number"
+                  step="any"
+                  className="rounded border border-slate-300 px-3 py-2"
+                />
+              </FormField>
             </div>
 
-            <div className="flex flex-1 flex-col gap-1">
-              <input
-                {...register('valorUnitario')}
-                placeholder="Valor unitário"
-                type="number"
-                step="any"
-                className="rounded border border-slate-300 px-3 py-2"
-              />
-              {errors.valorUnitario && (
-                <span className="text-sm text-red-600">{errors.valorUnitario.message}</span>
-              )}
+            <div className="flex-1">
+              <FormField label="Valor unitário" error={errors.valorUnitario?.message}>
+                <input
+                  {...register('valorUnitario')}
+                  placeholder="Valor unitário"
+                  type="number"
+                  step="any"
+                  className="rounded border border-slate-300 px-3 py-2"
+                />
+              </FormField>
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-50"
-          >
+          <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Adicionando...' : 'Adicionar item'}
-          </button>
+          </Button>
         </form>
       </section>
     </main>
