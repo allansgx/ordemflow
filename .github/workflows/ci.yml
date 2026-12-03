@@ -39,8 +39,11 @@ jobs:
 
       # Vitest em libs/shared, apps/api e apps/web (Issue #7) — regra de
       # negócio pura, sem precisar de infra (Postgres/Redis/Keycloak) no
-      # ar pra passar.
-      - run: pnpm nx run-many -t test
+      # ar pra passar. api-e2e fica de fora: ainda é Jest de verdade,
+      # contra um Postgres/Keycloak reais via global-setup.ts (AGENTS.md),
+      # que não existem neste runner — é um e2e de infra, não o escopo
+      # da Issue #7.
+      - run: pnpm nx run-many -t test --projects=shared,api,web
 
       # Sem o Prisma gerado, o build da API falharia importando o client.
       - run: pnpm nx run-many -t build
