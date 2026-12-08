@@ -1,0 +1,59 @@
+name: CI
+
+# Roda em cada PR (lint/test/build antes de revisar) e também em push
+# direto na main (ex.: merge), só pra garantir que a main nunca fica
+# quebrada.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Se alguém empurra um novo commit no mesmo PR enquanto a run anterior
+# ainda está rodando, cancela a antiga — evita gastar minutos de runner
+# testando um código que já foi substituído.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Lê a versão do pnpm do campo "packageManager" do package.json
+      # (pnpm@11.20.0) em vez de fixar aqui — uma única fonte de verdade.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Gerado em apps/api/src/generated/prisma, gitignored — não precisa
+      # de banco de dados rodando nem de DATABASE_URL pra gerar o client,
+      # só lê o schema.prisma (ver AGENTS.md, seção Prisma).
+      - run: pnpm db:generate
+
+      # Vitest em libs/shared, apps/api e apps/web (Issue #7) — regra de
+      # negócio pura, sem precisar de infra (Postgres/Redis/Keycloak) no
+      # ar pra passar. api-e2e fica de fora: ainda é Jest de verdade,
+      # contra um Postgres/Keycloak reais via global-setup.ts (AGENTS.md),
+      # que não existem neste runner — é um e2e de infra, não o escopo
+      # da Issue #7.
+      - run: pnpm nx run-many -t test --projects=shared,api,web
+
+      # Sem o Prisma gerado, o build da API falharia importando o client.
+      - run: pnpm nx run-many -t build
+
+      # Build estático do Storybook: serve de teste de fumaça (se o
+      # catálogo de componentes não builda, algo no componente ou na
+      # config do Storybook está errado) — ver Issue #7.
+      - run: pnpm nx run web:build-storybook
+
+  # Não há "lint" aqui de propósito: este workspace nunca configurou
+  # ESLint (nx.json tem "linter": "none" nos generators) — não existe
+  # regra pra rodar ainda. Se/quando ESLint entrar no projeto, some como
+  # um novo step aqui.
