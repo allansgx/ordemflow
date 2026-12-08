@@ -291,6 +291,28 @@ sendo feito e por quê — não apenas execute.
   `pnpm nx run web:storybook` (dev, porta `6006`) ou `web:build-storybook`
   (build estático, bom teste de fumaça sem precisar abrir navegador).
 
+## CI (GitHub Actions)
+
+- `.github/workflows/ci.yml`: roda em todo PR e em push na `main` (job
+  `test-and-build`) — `pnpm install --frozen-lockfile`, `pnpm db:generate`
+  (gera o client do Prisma, não precisa de banco rodando pra isso), os
+  testes Vitest de `shared`/`api`/`web` (Issue #7), o build de `api`/`web`
+  e o build estático do Storybook (teste de fumaça).
+- **`nx run-many -t test` sozinho pega o `api-e2e` também**, e esse é Jest
+  de verdade, contra um Postgres/Keycloak reais via
+  `apps/api-e2e/src/support/global-setup.ts` — passa local só porque a
+  infra já está rodando no Docker Compose do dev, mas não existe nenhuma
+  infra no runner do GitHub. Por isso o step de teste do CI é
+  `pnpm nx run-many -t test --projects=shared,api,web`, de propósito sem o
+  `api-e2e` (que continua fora do escopo da Issue #7, ver seção Testes).
+- **Sem step de lint**: este workspace nunca configurou ESLint (os
+  generators do Nx estão com `"linter": "none"`) — não existe regra pra
+  rodar ainda. Quando/se ESLint entrar no projeto, isso vira um step novo
+  aqui.
+- Deploy no Azure (API/Web + storage de PDFs) é a outra metade da Issue
+  #8, deixada de propósito como decisão separada — cria recurso que cobra
+  de verdade, não dá pra fazer sem antes conferir custo.
+
 ## Rodar tudo de uma vez
 
 - `pnpm dev` sobe a infra (`infra:up` — Postgres e Keycloak), a API (`nx serve api`)
